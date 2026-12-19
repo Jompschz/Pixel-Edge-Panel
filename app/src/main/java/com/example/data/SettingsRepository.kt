@@ -33,6 +33,7 @@ class SettingsRepository(private val context: Context) {
     val SHOW_APP_LABELS = booleanPreferencesKey("show_app_labels")
     val HIDE_IN_LANDSCAPE = booleanPreferencesKey("hide_in_landscape")
     val FREEFORM_WITH_SHIZUKU = booleanPreferencesKey("freeform_with_shizuku")
+    val SHIZUKU_WINDOW_MODE = stringPreferencesKey("shizuku_window_mode")
     val PANEL_LAYOUT = stringPreferencesKey("panel_layout")
     val DEFAULT_LAUNCH_MODE = stringPreferencesKey("default_launch_mode")
     val PER_APP_LAUNCH_MODES = stringPreferencesKey("per_app_launch_modes_json")
@@ -61,6 +62,11 @@ class SettingsRepository(private val context: Context) {
         showAppLabels = prefs[Keys.SHOW_APP_LABELS] ?: true,
         hideInLandscape = prefs[Keys.HIDE_IN_LANDSCAPE] ?: true,
         freeformWithShizukuEnabled = prefs[Keys.FREEFORM_WITH_SHIZUKU] ?: false,
+        shizukuWindowMode = runCatching {
+          ShizukuWindowMode.valueOf(
+            prefs[Keys.SHIZUKU_WINDOW_MODE] ?: ShizukuWindowMode.FREEFORM.name,
+          )
+        }.getOrDefault(ShizukuWindowMode.FREEFORM),
         panelLayout = runCatching {
           PanelLayout.valueOf(prefs[Keys.PANEL_LAYOUT] ?: PanelLayout.LIST.name)
         }.getOrDefault(PanelLayout.LIST),
@@ -139,6 +145,12 @@ class SettingsRepository(private val context: Context) {
     }
   }
 
+  suspend fun setShizukuWindowMode(mode: ShizukuWindowMode) {
+    context.bordeDataStore.edit { prefs ->
+      prefs[Keys.SHIZUKU_WINDOW_MODE] = mode.name
+    }
+  }
+
   suspend fun setPanelLayout(layout: PanelLayout) {
     context.bordeDataStore.edit { prefs ->
       prefs[Keys.PANEL_LAYOUT] = layout.name
@@ -213,6 +225,7 @@ class SettingsRepository(private val context: Context) {
       prefs[Keys.SHOW_APP_LABELS] = true
       prefs[Keys.HIDE_IN_LANDSCAPE] = true
       prefs[Keys.FREEFORM_WITH_SHIZUKU] = false
+      prefs[Keys.SHIZUKU_WINDOW_MODE] = ShizukuWindowMode.FREEFORM.name
       prefs[Keys.PANEL_LAYOUT] = PanelLayout.LIST.name
       prefs[Keys.DEFAULT_LAUNCH_MODE] = LaunchMode.FULLSCREEN.name
     }

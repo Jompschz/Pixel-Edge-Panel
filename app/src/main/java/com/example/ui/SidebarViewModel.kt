@@ -11,6 +11,7 @@ import com.example.data.LaunchResult
 import com.example.data.PanelLayout
 import com.example.data.PermissionHelper
 import com.example.data.SettingsRepository
+import com.example.data.ShizukuWindowMode
 import com.example.data.SidebarSettings
 import com.example.data.SidebarSide
 import com.example.service.SidebarService
@@ -289,6 +290,12 @@ class SidebarViewModel(application: Application) : AndroidViewModel(application)
       if (enabled && ShizukuHelper.isReady()) {
         ShizukuHelper.prebindUserService(appContext)
       }
+    }
+  }
+
+  fun setShizukuWindowMode(mode: ShizukuWindowMode) {
+    viewModelScope.launch {
+      settingsRepository.setShizukuWindowMode(mode)
     }
   }
 

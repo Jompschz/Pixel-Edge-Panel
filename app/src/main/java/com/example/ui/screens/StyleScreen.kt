@@ -20,6 +20,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DashboardCustomize
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Height
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Label
 import androidx.compose.material.icons.rounded.LineWeight
 import androidx.compose.material.icons.rounded.Opacity
@@ -59,6 +60,7 @@ import com.example.R
 import com.example.data.HandleSensitivity
 import com.example.data.LaunchMode
 import com.example.data.PanelLayout
+import com.example.data.ShizukuWindowMode
 import com.example.data.SidebarSide
 import com.example.shizuku.ShizukuStatus
 import com.example.ui.MainUiState
@@ -86,6 +88,7 @@ fun StyleScreen(
   onPanelLayoutChange: (PanelLayout) -> Unit,
   onDefaultLaunchModeChange: (LaunchMode) -> Unit,
   onFreeformWithShizukuChange: (Boolean) -> Unit,
+  onShizukuWindowModeChange: (ShizukuWindowMode) -> Unit,
   onRequestShizukuPermission: () -> Unit,
   onResetStyle: () -> Unit,
   contentPadding: PaddingValues,
@@ -632,6 +635,70 @@ fun StyleScreen(
               },
               modifier = Modifier.testTag("switch_freeform_shizuku"),
             )
+          }
+
+          HorizontalDivider(
+            modifier = Modifier.padding(horizontal = 18.dp),
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+          )
+
+          // Shizuku launch mode selector (Freeform clásico vs Burbuja experimental)
+          Column(
+            modifier = Modifier
+              .fillMaxWidth()
+              .padding(horizontal = 18.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+          ) {
+            Text(
+              text = stringResource(R.string.shizuku_window_mode_label),
+              style = MaterialTheme.typography.titleSmall,
+              color = MaterialTheme.colorScheme.onSurface,
+            )
+            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+              SegmentedButton(
+                selected = settings.shizukuWindowMode == ShizukuWindowMode.FREEFORM,
+                onClick = { onShizukuWindowModeChange(ShizukuWindowMode.FREEFORM) },
+                shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                modifier = Modifier.testTag("shizuku_mode_freeform_button"),
+              ) {
+                Text(stringResource(R.string.shizuku_window_mode_freeform))
+              }
+              SegmentedButton(
+                selected = settings.shizukuWindowMode == ShizukuWindowMode.BUBBLE_EXPERIMENTAL,
+                onClick = { onShizukuWindowModeChange(ShizukuWindowMode.BUBBLE_EXPERIMENTAL) },
+                shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                modifier = Modifier.testTag("shizuku_mode_bubble_button"),
+              ) {
+                Text(stringResource(R.string.shizuku_window_mode_bubble_exp))
+              }
+            }
+
+            if (settings.shizukuWindowMode == ShizukuWindowMode.BUBBLE_EXPERIMENTAL) {
+              Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
+              ) {
+                Row(
+                  modifier = Modifier.padding(12.dp),
+                  verticalAlignment = Alignment.Top,
+                  horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                  Icon(
+                    imageVector = Icons.Rounded.Info,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.size(18.dp),
+                  )
+                  Text(
+                    text = stringResource(R.string.shizuku_bubble_limitation_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.testTag("shizuku_bubble_limitation_text"),
+                  )
+                }
+              }
+            }
           }
         }
       }

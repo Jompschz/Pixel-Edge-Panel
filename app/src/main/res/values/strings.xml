@@ -111,7 +111,12 @@
     <string name="shizuku_status_ready">Listo</string>
     <string name="shizuku_grant_permission_button">Conceder permiso de Shizuku</string>
     <string name="shizuku_freeform_toggle_title">Abrir apps en ventana flotante (Freeform)</string>
-    <string name="shizuku_freeform_toggle_desc">Usa Shizuku para abrir las apps ancladas y recientes en ventana libre real. Si no está activo, se abrirán normalmente.</string>
+    <string name="shizuku_freeform_toggle_desc">Usa Shizuku para abrir las apps ancladas y recientes en ventana flotante. Si no está activo, se abrirán normalmente.</string>
+    <string name="shizuku_window_mode_label">Modo de lanzamiento con Shizuku</string>
+    <string name="shizuku_window_mode_freeform">Freeform clásico</string>
+    <string name="shizuku_window_mode_bubble_exp">Burbuja experimental</string>
+    <string name="shizuku_bubble_limitation_note">Android 17 reserva el modo Burbuja nativo (Bubble Anything) para SystemUI y el launcher del sistema: ni am start ni cmd activity permiten forzar burbujas externas por shell/Shizuku sin permisos SYSTEM_UI. Si el sistema lo bloquea, Pixel Edge abrirá la app en pantalla completa como respaldo seguro.</string>
+    <string name="shizuku_bubble_blocked_fallback">Android 17 bloquea burbujas externas sin SYSTEM_UI; se abrió en pantalla completa.</string>
     <string name="apps_launch_mode_cd">Cambiar modo de lanzamiento de %1$s (%2$s)</string>
     <string name="apps_launch_mode_badge_fullscreen">Completa</string>
     <string name="apps_launch_mode_badge_bubble">Burbuja</string>

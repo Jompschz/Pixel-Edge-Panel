@@ -44,6 +44,7 @@ import com.example.data.LaunchMode
 import com.example.data.PanelLayout
 import com.example.data.PermissionHelper
 import com.example.data.SettingsRepository
+import com.example.data.ShizukuWindowMode
 import com.example.data.SidebarSettings
 import com.example.data.SidebarSide
 import com.example.shizuku.ShizukuHelper
@@ -874,15 +875,28 @@ class SidebarService : Service() {
   }
 
   private fun launchAndCollapse(app: AppInfo, mode: LaunchMode) {
-    val useShizukuFreeform = settingsState.value.freeformWithShizukuEnabled
+    val currentSettings = settingsState.value
+    val useShizuku = currentSettings.freeformWithShizukuEnabled
+    val shizukuMode = currentSettings.shizukuWindowMode
     requestClosePanel()
 
-    if (useShizukuFreeform) {
+    if (useShizuku) {
       if (ShizukuHelper.isReady()) {
         serviceScope.launch(Dispatchers.IO) {
-          val launchedFreeform = ShizukuHelper.launchAppInFreeform(applicationContext, app.packageName)
-          if (!launchedFreeform) {
+          val launched = ShizukuHelper.launchAppWithShizuku(
+            context = applicationContext,
+            packageName = app.packageName,
+            windowMode = shizukuMode,
+          )
+          if (!launched) {
             withContext(Dispatchers.Main) {
+              if (shizukuMode == ShizukuWindowMode.BUBBLE_EXPERIMENTAL) {
+                Toast.makeText(
+                  this@SidebarService,
+                  getString(R.string.shizuku_bubble_blocked_fallback),
+                  Toast.LENGTH_SHORT,
+                ).show()
+              }
               launchFullscreenFallback(app)
             }
           }

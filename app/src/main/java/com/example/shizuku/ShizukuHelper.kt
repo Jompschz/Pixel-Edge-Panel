@@ -123,6 +123,14 @@ object ShizukuHelper {
   }
 
   fun launchAppInFreeform(context: Context, packageName: String): Boolean {
+    return launchAppWithShizuku(context, packageName, com.example.data.ShizukuWindowMode.FREEFORM)
+  }
+
+  fun launchAppWithShizuku(
+    context: Context,
+    packageName: String,
+    windowMode: com.example.data.ShizukuWindowMode,
+  ): Boolean {
     return try {
       if (!isReady()) return false
       val launchIntent = context.packageManager.getLaunchIntentForPackage(packageName)
@@ -131,7 +139,11 @@ object ShizukuHelper {
       val componentName = "${component.packageName}/${component.className}"
 
       val service = getOrBindService(context.applicationContext) ?: return false
-      service.launchFreeform(componentName)
+      when (windowMode) {
+        com.example.data.ShizukuWindowMode.FREEFORM -> service.launchFreeform(componentName)
+        com.example.data.ShizukuWindowMode.BUBBLE_EXPERIMENTAL ->
+          service.launchBubbleExperimental(componentName)
+      }
     } catch (_: Throwable) {
       shellService = null
       false

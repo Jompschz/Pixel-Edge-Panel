@@ -20,6 +20,11 @@ enum class LaunchMode {
   }
 }
 
+enum class ShizukuWindowMode {
+  FREEFORM,
+  BUBBLE_EXPERIMENTAL,
+}
+
 enum class HandleSensitivity(
   val level: Int,
   val touchWidthDp: Float,
@@ -53,6 +58,7 @@ data class SidebarSettings(
   val showAppLabels: Boolean = true,
   val hideInLandscape: Boolean = true,
   val freeformWithShizukuEnabled: Boolean = false,
+  val shizukuWindowMode: ShizukuWindowMode = ShizukuWindowMode.FREEFORM,
   val panelLayout: PanelLayout = PanelLayout.LIST,
   val defaultLaunchMode: LaunchMode = LaunchMode.FULLSCREEN,
   val perAppLaunchModes: Map<String, LaunchMode> = emptyMap(),
