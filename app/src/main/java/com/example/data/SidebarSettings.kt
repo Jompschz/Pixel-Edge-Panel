@@ -52,6 +52,7 @@ data class SidebarSettings(
   val handleSensitivity: HandleSensitivity = HandleSensitivity.MEDIUM,
   val showAppLabels: Boolean = true,
   val hideInLandscape: Boolean = true,
+  val freeformWithShizukuEnabled: Boolean = false,
   val panelLayout: PanelLayout = PanelLayout.LIST,
   val defaultLaunchMode: LaunchMode = LaunchMode.FULLSCREEN,
   val perAppLaunchModes: Map<String, LaunchMode> = emptyMap(),

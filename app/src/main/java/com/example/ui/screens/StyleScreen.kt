@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,9 +26,11 @@ import androidx.compose.material.icons.rounded.Opacity
 import androidx.compose.material.icons.rounded.OpenInFull
 import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.PictureInPictureAlt
 import androidx.compose.material.icons.rounded.Place
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.ScreenRotation
+import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.Tune
@@ -49,6 +52,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
@@ -56,10 +60,15 @@ import com.example.data.HandleSensitivity
 import com.example.data.LaunchMode
 import com.example.data.PanelLayout
 import com.example.data.SidebarSide
+import com.example.shizuku.ShizukuStatus
 import com.example.ui.MainUiState
 import com.example.ui.components.ExpressiveSliderRow
 import com.example.ui.components.PixelGroupCard
 import com.example.ui.components.PixelSectionHeader
+import com.example.ui.theme.BordeSuccessContainerDark
+import com.example.ui.theme.BordeSuccessContainerLight
+import com.example.ui.theme.BordeSuccessDark
+import com.example.ui.theme.BordeSuccessLight
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -76,6 +85,8 @@ fun StyleScreen(
   onHideInLandscapeChange: (Boolean) -> Unit,
   onPanelLayoutChange: (PanelLayout) -> Unit,
   onDefaultLaunchModeChange: (LaunchMode) -> Unit,
+  onFreeformWithShizukuChange: (Boolean) -> Unit,
+  onRequestShizukuPermission: () -> Unit,
   onResetStyle: () -> Unit,
   contentPadding: PaddingValues,
 ) {
@@ -472,6 +483,154 @@ fun StyleScreen(
               text = stringResource(R.string.style_launch_mode_hint),
               style = MaterialTheme.typography.bodySmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+          }
+        }
+      }
+    }
+
+    // Category 5: Floating Windows (Shizuku)
+    item(key = "shizuku_section") {
+      val isDark = isSystemInDarkTheme()
+      val successTint = if (isDark) BordeSuccessDark else BordeSuccessLight
+      val successBg = if (isDark) BordeSuccessContainerDark else BordeSuccessContainerLight
+      val statusLabel = when (uiState.shizukuStatus) {
+        ShizukuStatus.NOT_RUNNING -> stringResource(R.string.shizuku_status_not_running)
+        ShizukuStatus.PERMISSION_REQUIRED -> stringResource(R.string.shizuku_status_permission_pending)
+        ShizukuStatus.READY -> stringResource(R.string.shizuku_status_ready)
+      }
+      val statusContainerColor = when (uiState.shizukuStatus) {
+        ShizukuStatus.READY -> successBg
+        ShizukuStatus.PERMISSION_REQUIRED -> MaterialTheme.colorScheme.tertiaryContainer
+        ShizukuStatus.NOT_RUNNING -> MaterialTheme.colorScheme.surfaceContainerHigh
+      }
+      val statusContentColor = when (uiState.shizukuStatus) {
+        ShizukuStatus.READY -> successTint
+        ShizukuStatus.PERMISSION_REQUIRED -> MaterialTheme.colorScheme.onTertiaryContainer
+        ShizukuStatus.NOT_RUNNING -> MaterialTheme.colorScheme.onSurfaceVariant
+      }
+
+      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        PixelSectionHeader(
+          title = stringResource(R.string.style_section_shizuku),
+          icon = Icons.Rounded.PictureInPictureAlt,
+        )
+        PixelGroupCard {
+          // Shizuku status + optional grant permission button
+          Column(
+            modifier = Modifier
+              .fillMaxWidth()
+              .padding(horizontal = 18.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+          ) {
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+              Surface(
+                modifier = Modifier.size(36.dp),
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+              ) {
+                Box(contentAlignment = Alignment.Center) {
+                  Icon(
+                    imageVector = Icons.Rounded.Security,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(19.dp),
+                  )
+                }
+              }
+              Text(
+                text = stringResource(R.string.shizuku_status_label),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f),
+              )
+              Surface(
+                shape = RoundedCornerShape(50),
+                color = statusContainerColor,
+              ) {
+                Text(
+                  text = statusLabel,
+                  style = MaterialTheme.typography.labelMedium,
+                  fontWeight = FontWeight.SemiBold,
+                  color = statusContentColor,
+                  modifier = Modifier
+                    .padding(horizontal = 12.dp, vertical = 5.dp)
+                    .testTag("shizuku_status_badge"),
+                )
+              }
+            }
+
+            if (uiState.shizukuStatus == ShizukuStatus.PERMISSION_REQUIRED) {
+              FilledTonalButton(
+                onClick = onRequestShizukuPermission,
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .height(48.dp)
+                  .testTag("shizuku_grant_permission_button"),
+              ) {
+                Text(stringResource(R.string.shizuku_grant_permission_button))
+              }
+            }
+          }
+
+          HorizontalDivider(
+            modifier = Modifier.padding(horizontal = 18.dp),
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+          )
+
+          // Freeform launch toggle
+          Row(
+            modifier = Modifier
+              .fillMaxWidth()
+              .padding(horizontal = 18.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+          ) {
+            Surface(
+              modifier = Modifier.size(36.dp),
+              shape = RoundedCornerShape(12.dp),
+              color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+            ) {
+              Box(contentAlignment = Alignment.Center) {
+                Icon(
+                  imageVector = Icons.Rounded.PictureInPictureAlt,
+                  contentDescription = null,
+                  tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                  modifier = Modifier.size(19.dp),
+                )
+              }
+            }
+            Column(modifier = Modifier.weight(1f)) {
+              Text(
+                text = stringResource(R.string.shizuku_freeform_toggle_title),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+              )
+              Text(
+                text = stringResource(R.string.shizuku_freeform_toggle_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+            }
+            Switch(
+              checked = settings.freeformWithShizukuEnabled,
+              onCheckedChange = onFreeformWithShizukuChange,
+              thumbContent = if (settings.freeformWithShizukuEnabled) {
+                {
+                  Icon(
+                    imageVector = Icons.Rounded.Check,
+                    contentDescription = null,
+                    modifier = Modifier.size(SwitchDefaults.IconSize),
+                  )
+                }
+              } else {
+                null
+              },
+              modifier = Modifier.testTag("switch_freeform_shizuku"),
             )
           }
         }

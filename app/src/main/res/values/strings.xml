@@ -104,6 +104,14 @@
     <string name="style_launch_mode_fullscreen">Pantalla completa</string>
     <string name="style_launch_mode_bubble">Burbuja / Flotante</string>
     <string name="style_launch_mode_hint">Mantén presionado un ícono en la barra para abrirlo en el modo alternativo.</string>
+    <string name="style_section_shizuku">Ventanas flotantes (Shizuku)</string>
+    <string name="shizuku_status_label">Estado de Shizuku</string>
+    <string name="shizuku_status_not_running">Shizuku no detectado</string>
+    <string name="shizuku_status_permission_pending">Permiso pendiente</string>
+    <string name="shizuku_status_ready">Listo</string>
+    <string name="shizuku_grant_permission_button">Conceder permiso de Shizuku</string>
+    <string name="shizuku_freeform_toggle_title">Abrir apps en ventana flotante (Freeform)</string>
+    <string name="shizuku_freeform_toggle_desc">Usa Shizuku para abrir las apps ancladas y recientes en ventana libre real. Si no está activo, se abrirán normalmente.</string>
     <string name="apps_launch_mode_cd">Cambiar modo de lanzamiento de %1$s (%2$s)</string>
     <string name="apps_launch_mode_badge_fullscreen">Completa</string>
     <string name="apps_launch_mode_badge_bubble">Burbuja</string>

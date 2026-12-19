@@ -14,12 +14,15 @@ import com.example.data.SettingsRepository
 import com.example.data.SidebarSettings
 import com.example.data.SidebarSide
 import com.example.service.SidebarService
+import com.example.shizuku.ShizukuHelper
+import com.example.shizuku.ShizukuStatus
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import rikka.shizuku.Shizuku
 
 data class MainUiState(
   val settings: SidebarSettings = SidebarSettings(),
@@ -30,6 +33,7 @@ data class MainUiState(
   val hasOverlayPermission: Boolean = false,
   val hasNotificationPermission: Boolean = false,
   val hasUsageStatsPermission: Boolean = false,
+  val shizukuStatus: ShizukuStatus = ShizukuStatus.NOT_RUNNING,
   val isServiceRunning: Boolean = false,
   val isLoadingApps: Boolean = true,
 )
@@ -46,14 +50,35 @@ class SidebarViewModel(application: Application) : AndroidViewModel(application)
   private val overlayPermFlow = MutableStateFlow(PermissionHelper.hasOverlayPermission(appContext))
   private val notifPermFlow = MutableStateFlow(PermissionHelper.hasNotificationPermission(appContext))
   private val usageStatsPermFlow = MutableStateFlow(PermissionHelper.hasUsageStatsPermission(appContext))
+  private val shizukuStatusFlow = MutableStateFlow(ShizukuHelper.getStatus())
+
+  private val binderReceivedListener = Shizuku.OnBinderReceivedListener {
+    refreshShizukuStatus()
+  }
+  private val binderDeadListener = Shizuku.OnBinderDeadListener {
+    refreshShizukuStatus()
+  }
+  private val shizukuPermissionResultListener =
+    Shizuku.OnRequestPermissionResultListener { requestCode, _ ->
+      if (requestCode == ShizukuHelper.REQUEST_CODE_SHIZUKU) {
+        refreshShizukuStatus()
+      }
+    }
 
   private val permissionAndServiceFlow = combine(
     overlayPermFlow,
     notifPermFlow,
     usageStatsPermFlow,
     SidebarService.isRunning,
-  ) { overlay, notif, usage, running ->
-    listOf(overlay, notif, usage, running)
+    shizukuStatusFlow,
+  ) { overlay, notif, usage, running, shizukuStatus ->
+    StatusSnapshot(
+      hasOverlayPermission = overlay,
+      hasNotificationPermission = notif,
+      hasUsageStatsPermission = usage,
+      isServiceRunning = running,
+      shizukuStatus = shizukuStatus,
+    )
   }
 
   val uiState: StateFlow<MainUiState> = combine(
@@ -62,11 +87,7 @@ class SidebarViewModel(application: Application) : AndroidViewModel(application)
     isLoadingAppsFlow,
     searchQueryFlow,
     permissionAndServiceFlow,
-  ) { settings, installed, loading, query, flags ->
-    val overlayPerm = flags[0]
-    val notifPerm = flags[1]
-    val usagePerm = flags[2]
-    val running = flags[3]
+  ) { settings, installed, loading, query, status ->
     val appMap = installed.associateBy { it.packageName }
     val pinned = settings.pinnedPackages.mapNotNull { pkg -> appMap[pkg] }
     val trimmed = query.trim().lowercase()
@@ -85,10 +106,11 @@ class SidebarViewModel(application: Application) : AndroidViewModel(application)
       pinnedApps = pinned,
       filteredApps = filtered,
       searchQuery = query,
-      hasOverlayPermission = overlayPerm,
-      hasNotificationPermission = notifPerm,
-      hasUsageStatsPermission = usagePerm,
-      isServiceRunning = running,
+      hasOverlayPermission = status.hasOverlayPermission,
+      hasNotificationPermission = status.hasNotificationPermission,
+      hasUsageStatsPermission = status.hasUsageStatsPermission,
+      shizukuStatus = status.shizukuStatus,
+      isServiceRunning = status.isServiceRunning,
       isLoadingApps = loading,
     )
   }.stateIn(
@@ -98,18 +120,57 @@ class SidebarViewModel(application: Application) : AndroidViewModel(application)
       hasOverlayPermission = overlayPermFlow.value,
       hasNotificationPermission = notifPermFlow.value,
       hasUsageStatsPermission = usageStatsPermFlow.value,
+      shizukuStatus = shizukuStatusFlow.value,
       isServiceRunning = SidebarService.isRunning.value,
     ),
   )
 
   init {
+    registerShizukuListeners()
     refreshInstalledApps()
+  }
+
+  override fun onCleared() {
+    unregisterShizukuListeners()
+    super.onCleared()
+  }
+
+  private fun registerShizukuListeners() {
+    runCatching {
+      Shizuku.addBinderReceivedListenerSticky(binderReceivedListener)
+      Shizuku.addBinderDeadListener(binderDeadListener)
+      Shizuku.addRequestPermissionResultListener(shizukuPermissionResultListener)
+    }
+  }
+
+  private fun unregisterShizukuListeners() {
+    runCatching {
+      Shizuku.removeBinderReceivedListener(binderReceivedListener)
+      Shizuku.removeBinderDeadListener(binderDeadListener)
+      Shizuku.removeRequestPermissionResultListener(shizukuPermissionResultListener)
+    }
+  }
+
+  fun refreshShizukuStatus() {
+    val status = ShizukuHelper.getStatus()
+    shizukuStatusFlow.value = status
+    if (status == ShizukuStatus.READY && uiState.value.settings.freeformWithShizukuEnabled) {
+      ShizukuHelper.prebindUserService(appContext)
+    }
+  }
+
+  fun requestShizukuPermission() {
+    val requested = ShizukuHelper.requestPermission()
+    if (!requested) {
+      refreshShizukuStatus()
+    }
   }
 
   fun refreshPermissions() {
     overlayPermFlow.value = PermissionHelper.hasOverlayPermission(appContext)
     notifPermFlow.value = PermissionHelper.hasNotificationPermission(appContext)
     usageStatsPermFlow.value = PermissionHelper.hasUsageStatsPermission(appContext)
+    refreshShizukuStatus()
   }
 
   fun refreshInstalledApps() {
@@ -222,6 +283,15 @@ class SidebarViewModel(application: Application) : AndroidViewModel(application)
     viewModelScope.launch { settingsRepository.setHideInLandscape(hide) }
   }
 
+  fun setFreeformWithShizukuEnabled(enabled: Boolean) {
+    viewModelScope.launch {
+      settingsRepository.setFreeformWithShizukuEnabled(enabled)
+      if (enabled && ShizukuHelper.isReady()) {
+        ShizukuHelper.prebindUserService(appContext)
+      }
+    }
+  }
+
   fun setPanelLayout(layout: PanelLayout) {
     viewModelScope.launch { settingsRepository.setPanelLayout(layout) }
   }
@@ -250,4 +320,12 @@ class SidebarViewModel(application: Application) : AndroidViewModel(application)
     val mode = uiState.value.settings.effectiveLaunchModeFor(packageName)
     return appsRepository.launchApp(packageName, mode)
   }
+
+  private data class StatusSnapshot(
+    val hasOverlayPermission: Boolean,
+    val hasNotificationPermission: Boolean,
+    val hasUsageStatsPermission: Boolean,
+    val isServiceRunning: Boolean,
+    val shizukuStatus: ShizukuStatus,
+  )
 }

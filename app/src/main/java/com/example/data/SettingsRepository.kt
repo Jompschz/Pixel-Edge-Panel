@@ -32,6 +32,7 @@ class SettingsRepository(private val context: Context) {
     val HANDLE_SENSITIVITY = stringPreferencesKey("handle_sensitivity")
     val SHOW_APP_LABELS = booleanPreferencesKey("show_app_labels")
     val HIDE_IN_LANDSCAPE = booleanPreferencesKey("hide_in_landscape")
+    val FREEFORM_WITH_SHIZUKU = booleanPreferencesKey("freeform_with_shizuku")
     val PANEL_LAYOUT = stringPreferencesKey("panel_layout")
     val DEFAULT_LAUNCH_MODE = stringPreferencesKey("default_launch_mode")
     val PER_APP_LAUNCH_MODES = stringPreferencesKey("per_app_launch_modes_json")
@@ -59,6 +60,7 @@ class SettingsRepository(private val context: Context) {
         }.getOrDefault(HandleSensitivity.MEDIUM),
         showAppLabels = prefs[Keys.SHOW_APP_LABELS] ?: true,
         hideInLandscape = prefs[Keys.HIDE_IN_LANDSCAPE] ?: true,
+        freeformWithShizukuEnabled = prefs[Keys.FREEFORM_WITH_SHIZUKU] ?: false,
         panelLayout = runCatching {
           PanelLayout.valueOf(prefs[Keys.PANEL_LAYOUT] ?: PanelLayout.LIST.name)
         }.getOrDefault(PanelLayout.LIST),
@@ -128,6 +130,12 @@ class SettingsRepository(private val context: Context) {
   suspend fun setHideInLandscape(hide: Boolean) {
     context.bordeDataStore.edit { prefs ->
       prefs[Keys.HIDE_IN_LANDSCAPE] = hide
+    }
+  }
+
+  suspend fun setFreeformWithShizukuEnabled(enabled: Boolean) {
+    context.bordeDataStore.edit { prefs ->
+      prefs[Keys.FREEFORM_WITH_SHIZUKU] = enabled
     }
   }
 
@@ -204,6 +212,7 @@ class SettingsRepository(private val context: Context) {
       prefs[Keys.HANDLE_SENSITIVITY] = HandleSensitivity.MEDIUM.name
       prefs[Keys.SHOW_APP_LABELS] = true
       prefs[Keys.HIDE_IN_LANDSCAPE] = true
+      prefs[Keys.FREEFORM_WITH_SHIZUKU] = false
       prefs[Keys.PANEL_LAYOUT] = PanelLayout.LIST.name
       prefs[Keys.DEFAULT_LAUNCH_MODE] = LaunchMode.FULLSCREEN.name
     }

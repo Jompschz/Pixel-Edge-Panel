@@ -46,6 +46,7 @@ import com.example.data.PermissionHelper
 import com.example.data.SettingsRepository
 import com.example.data.SidebarSettings
 import com.example.data.SidebarSide
+import com.example.shizuku.ShizukuHelper
 import com.example.ui.theme.BordeTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -119,6 +120,9 @@ class SidebarService : Service() {
         updateNotification(settings.isPaused)
         applyHandleVisibilityAndParams(settings)
         updatePanelAppearance(settings)
+        if (settings.freeformWithShizukuEnabled && ShizukuHelper.isReady()) {
+          ShizukuHelper.prebindUserService(applicationContext)
+        }
       }
     }
   }
@@ -191,6 +195,7 @@ class SidebarService : Service() {
     cancelHandleAutoDim()
     closePanelImmediately()
     removeHandleView()
+    ShizukuHelper.unbindUserService()
     serviceScope.cancel()
     _isRunning.value = false
     super.onDestroy()
@@ -869,6 +874,25 @@ class SidebarService : Service() {
   }
 
   private fun launchAndCollapse(app: AppInfo, mode: LaunchMode) {
+    val useShizukuFreeform = settingsState.value.freeformWithShizukuEnabled
+    requestClosePanel()
+
+    if (useShizukuFreeform) {
+      if (ShizukuHelper.isReady()) {
+        serviceScope.launch(Dispatchers.IO) {
+          val launchedFreeform = ShizukuHelper.launchAppInFreeform(applicationContext, app.packageName)
+          if (!launchedFreeform) {
+            withContext(Dispatchers.Main) {
+              launchFullscreenFallback(app)
+            }
+          }
+        }
+      } else {
+        launchFullscreenFallback(app)
+      }
+      return
+    }
+
     val result = appsRepository.launchApp(app.packageName, mode)
     when {
       !result.launched -> {
@@ -886,7 +910,17 @@ class SidebarService : Service() {
         ).show()
       }
     }
-    requestClosePanel()
+  }
+
+  private fun launchFullscreenFallback(app: AppInfo) {
+    val fallbackResult = appsRepository.launchApp(app.packageName, LaunchMode.FULLSCREEN)
+    if (!fallbackResult.launched) {
+      Toast.makeText(
+        this,
+        getString(R.string.overlay_launch_error, app.label),
+        Toast.LENGTH_SHORT,
+      ).show()
+    }
   }
 
   private fun openStyleSettings() {

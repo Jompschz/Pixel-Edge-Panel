@@ -379,6 +379,8 @@ private fun BordeApp(
                 onHideInLandscapeChange = { viewModel.setHideInLandscape(it) },
                 onPanelLayoutChange = { viewModel.setPanelLayout(it) },
                 onDefaultLaunchModeChange = { viewModel.setDefaultLaunchMode(it) },
+                onFreeformWithShizukuChange = { viewModel.setFreeformWithShizukuEnabled(it) },
+                onRequestShizukuPermission = { viewModel.requestShizukuPermission() },
                 onResetStyle = { viewModel.resetVisualStyle() },
                 contentPadding = innerPadding,
               )
