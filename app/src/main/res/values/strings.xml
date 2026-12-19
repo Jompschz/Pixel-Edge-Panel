@@ -1,0 +1,124 @@
+<resources>
+    <string name="app_name">Pixel Edge</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Inicio</string>
+    <string name="nav_apps">Apps</string>
+    <string name="nav_style">Estilo</string>
+
+    <!-- Notification -->
+    <string name="notif_channel_name">Servicio de barra lateral</string>
+    <string name="notif_channel_desc">Mantiene activa la pestaña flotante de Pixel Edge sobre tus aplicaciones.</string>
+    <string name="notif_title_active">Pixel Edge está activo</string>
+    <string name="notif_text_active">Desliza la pestaña lateral hacia el centro para abrir tus apps.</string>
+    <string name="notif_title_paused">Pixel Edge está en pausa</string>
+    <string name="notif_text_paused">Toca Reanudar para volver a mostrar la pestaña.</string>
+    <string name="notif_action_pause">Pausar</string>
+    <string name="notif_action_resume">Reanudar</string>
+    <string name="notif_action_stop">Detener</string>
+
+    <!-- Home screen -->
+    <string name="home_subtitle">Barra lateral deslizable</string>
+    <string name="hero_status_active">Activa en pantalla</string>
+    <string name="hero_status_paused">En pausa</string>
+    <string name="hero_status_inactive">Desactivada</string>
+    <string name="hero_desc_active">Tu pestaña lateral está lista sobre cualquier app.</string>
+    <string name="hero_desc_paused">La pestaña está oculta temporalmente. Puedes reanudarla cuando quieras.</string>
+    <string name="hero_desc_inactive">Activa el interruptor para mostrar el panel lateral flotante.</string>
+    <string name="hero_toggle_desc">Activar o desactivar barra lateral</string>
+    <string name="action_pause">Pausar</string>
+    <string name="action_resume">Reanudar</string>
+    <string name="action_stop">Detener</string>
+    <string name="action_open_settings">Configurar</string>
+    <string name="action_grant">Permitir</string>
+    <string name="status_granted">Concedido</string>
+    <string name="status_needed">Pendiente</string>
+
+    <!-- Permissions section -->
+    <string name="section_permissions">Permisos del sistema</string>
+    <string name="perm_overlay_title">Mostrar sobre otras apps</string>
+    <string name="perm_overlay_desc">Necesario para dibujar la pestaña y el panel sobre cualquier pantalla.</string>
+    <string name="perm_notif_title">Notificaciones</string>
+    <string name="perm_notif_desc">Muestra el acceso rápido para pausar o detener el servicio en primer plano.</string>
+    <string name="perm_overlay_required_hint">Concede primero el permiso «Mostrar sobre otras apps» para activar la barra.</string>
+    <string name="perm_usage_title">Acceso a datos de uso</string>
+    <string name="perm_usage_desc">Necesario para mostrar tus últimas 3 apps recientes en el panel lateral.</string>
+    <string name="perm_gesture_title">Protección de gestos</string>
+    <string name="perm_gesture_desc">La pestaña usa exclusión de gestos del sistema para no interferir con «Atrás».</string>
+
+    <!-- Quick pinned section -->
+    <string name="section_quick_pinned">Apps ancladas</string>
+    <string name="section_quick_pinned_manage">Gestionar</string>
+    <string name="empty_pinned_title">Sin apps ancladas</string>
+    <string name="empty_pinned_desc">Ve a la pestaña Apps para elegir tus accesos favoritos.</string>
+    <string name="empty_pinned_overlay">Añade apps desde Pixel Edge</string>
+    <string name="empty_pinned_action">Elegir apps</string>
+
+    <!-- Apps screen -->
+    <string name="apps_header_title">Apps de la barra</string>
+    <string name="apps_search_placeholder">Buscar aplicaciones instaladas…</string>
+    <string name="apps_search_clear_desc">Limpiar búsqueda</string>
+    <string name="apps_section_pinned_count">Ancladas (%1$d)</string>
+    <string name="apps_section_pinned_hint">Arrastra para ordenar</string>
+    <string name="apps_section_all">Todas las aplicaciones</string>
+    <string name="apps_drag_handle_cd">Arrastrar para reordenar %1$s</string>
+    <string name="apps_move_up_desc">Subir %1$s</string>
+    <string name="apps_move_down_desc">Bajar %1$s</string>
+    <string name="apps_remove_desc">Quitar %1$s</string>
+    <string name="apps_toggle_desc">Anclar o quitar %1$s</string>
+    <string name="apps_loading">Cargando aplicaciones…</string>
+    <string name="apps_no_results">No se encontraron apps para «%1$s».</string>
+    <string name="apps_empty_installed">No se encontraron aplicaciones instaladas.</string>
+
+    <!-- Style screen -->
+    <string name="style_header_title">Configuración</string>
+    <string name="style_section_position">Ubicación y gestos</string>
+    <string name="style_section_handle">Pestaña lateral</string>
+    <string name="style_section_panel">Comportamiento</string>
+    <string name="style_section_visuals">Visuales del panel</string>
+    <string name="style_show_labels_title">Mostrar nombres de apps</string>
+    <string name="style_show_labels_desc">Desactívalo para mostrar únicamente los íconos en la barra.</string>
+    <string name="style_side_label">Borde de pantalla</string>
+    <string name="style_side_left">Izquierdo</string>
+    <string name="style_side_right">Derecho</string>
+    <string name="style_layout_label">Distribución de íconos</string>
+    <string name="style_layout_list">Lista</string>
+    <string name="style_layout_grid">Cuadrícula</string>
+    <string name="style_vertical_pos">Posición vertical</string>
+    <string name="style_handle_height">Altura de la pestaña</string>
+    <string name="style_handle_thickness">Grosor de la pestaña</string>
+    <string name="style_handle_opacity">Opacidad de la pestaña</string>
+    <string name="style_handle_sensitivity">Sensibilidad táctil</string>
+    <string name="style_handle_sensitivity_desc">Ajusta el ancho de la zona sensible en el borde sin cambiar el grosor visual.</string>
+    <string name="style_sensitivity_low">Baja</string>
+    <string name="style_sensitivity_medium">Media</string>
+    <string name="style_sensitivity_high">Alta</string>
+    <string name="style_hide_landscape_title">Ocultar en horizontal</string>
+    <string name="style_hide_landscape_desc">Oculta la pestaña automáticamente en juegos y apps en pantalla horizontal.</string>
+    <string name="style_solid_panel_title">Fondo sólido en el panel</string>
+    <string name="style_solid_panel_desc">Usa surfaceContainerHigh sólido en lugar del cristal esmerilado.</string>
+    <string name="style_panel_opacity">Opacidad del panel</string>
+    <string name="style_blur_title">Desenfoque de fondo</string>
+    <string name="style_blur_desc">Difumina suavemente lo que hay detrás si el dispositivo lo admite.</string>
+    <string name="style_launch_mode_label">Modo de lanzamiento predeterminado</string>
+    <string name="style_launch_mode_fullscreen">Pantalla completa</string>
+    <string name="style_launch_mode_bubble">Burbuja / Flotante</string>
+    <string name="style_launch_mode_hint">Mantén presionado un ícono en la barra para abrirlo en el modo alternativo.</string>
+    <string name="apps_launch_mode_cd">Cambiar modo de lanzamiento de %1$s (%2$s)</string>
+    <string name="apps_launch_mode_badge_fullscreen">Completa</string>
+    <string name="apps_launch_mode_badge_bubble">Burbuja</string>
+    <string name="style_reset_button">Restablecer ajustes</string>
+    <string name="style_footer_note">Hecho con amor. —Google AIStudio</string>
+
+    <!-- Overlay content descriptions -->
+    <string name="overlay_handle_cd">Deslizar hacia el centro para abrir barra lateral Pixel Edge</string>
+    <string name="overlay_close_cd">Cerrar barra lateral</string>
+    <string name="overlay_layout_toggle_cd">Cambiar entre lista y cuadrícula</string>
+    <string name="overlay_settings_cd">Abrir configuración de Pixel Edge</string>
+    <string name="overlay_launch_error">No se pudo abrir %1$s</string>
+    <string name="overlay_launch_fallback">Esta app no admite burbuja; se abrió en pantalla completa</string>
+    <string name="overlay_open_fullscreen">Abrir en pantalla completa</string>
+    <string name="overlay_open_bubble">Abrir en burbuja</string>
+    <string name="overlay_recent_apps_cd">Apps recientes</string>
+    <string name="overlay_add_apps_cd">Añadir apps a la barra</string>
+</resources>
