@@ -228,7 +228,7 @@ class SidebarService : Service() {
     recentAppsState.value = recentAppsState.value
       .filter { it.packageName !in pinnedSet }
       .distinctBy { it.packageName }
-      .take(3)
+      .take(MAX_RECENT_APPS)
   }
 
   private fun applyHandleVisibilityAndParams(settings: SidebarSettings) {
@@ -670,18 +670,39 @@ class SidebarService : Service() {
     removeHandleView()
     isPanelClosingState.value = false
 
-    // Refresh recent apps from UsageStatsManager asynchronously each time the panel opens,
-    // excluding apps that are already pinned in the sidebar.
+    // Refresh up to 5 real recent apps from Shizuku (dumpsys activity recents)
+    // with automatic UsageStatsManager fallback when Shizuku is unavailable.
     val pinnedPackages = pinnedAppsState.value
       .map { it.packageName }
       .toSet()
       .ifEmpty { settingsState.value.pinnedPackages.toSet() }
     serviceScope.launch {
-      recentAppsState.value = appsRepository
-        .loadRecentApps(limit = 3, excludedPackages = pinnedPackages)
+      val loadedRecents = withContext(Dispatchers.IO) {
+        if (ShizukuHelper.isReady()) {
+          val shizukuRecentPackages = ShizukuHelper.getRunningRecentApps(
+            context = applicationContext,
+            limit = MAX_RECENT_APPS,
+            excludedPackages = pinnedPackages,
+          )
+          if (shizukuRecentPackages.isNotEmpty()) {
+            appsRepository.loadAppsByPackages(shizukuRecentPackages)
+          } else {
+            appsRepository.loadRecentApps(
+              limit = MAX_RECENT_APPS,
+              excludedPackages = pinnedPackages,
+            )
+          }
+        } else {
+          appsRepository.loadRecentApps(
+            limit = MAX_RECENT_APPS,
+            excludedPackages = pinnedPackages,
+          )
+        }
+      }
+      recentAppsState.value = loadedRecents
         .filter { it.packageName !in pinnedPackages }
         .distinctBy { it.packageName }
-        .take(3)
+        .take(MAX_RECENT_APPS)
     }
 
     val currentSettings = settingsState.value
@@ -733,6 +754,8 @@ class SidebarService : Service() {
             onDismissRequest = { requestClosePanel() },
             onDismissFinished = { finishClosingPanel() },
             onAppLaunch = { app, mode -> launchAndCollapse(app, mode) },
+            onRecentSwitch = { app -> switchToRecentAndCollapse(app) },
+            onRecentForceStop = { app -> forceStopRecentApp(app) },
             onOpenSettings = {
               openStyleSettings()
             },
@@ -741,6 +764,9 @@ class SidebarService : Service() {
             },
             onTapHaptic = { view ->
               triggerTickHaptic(view, HapticFeedbackConstants.CONTEXT_CLICK)
+            },
+            onForceStopHaptic = { view ->
+              triggerHeavyClickHaptic(view)
             },
             onPanelTransform = { translationX, scale, alpha ->
               rootContainer.translationX = translationX
@@ -926,6 +952,50 @@ class SidebarService : Service() {
     }
   }
 
+  private fun switchToRecentAndCollapse(app: AppInfo) {
+    requestClosePanel()
+    serviceScope.launch(Dispatchers.IO) {
+      val switched = ShizukuHelper.switchToApp(applicationContext, app.packageName)
+      if (!switched) {
+        withContext(Dispatchers.Main) {
+          launchFullscreenFallback(app)
+        }
+      }
+    }
+  }
+
+  private fun forceStopRecentApp(app: AppInfo) {
+    if (!ShizukuHelper.isReady()) {
+      Toast.makeText(
+        this,
+        getString(R.string.overlay_force_stop_requires_shizuku),
+        Toast.LENGTH_SHORT,
+      ).show()
+      return
+    }
+    serviceScope.launch(Dispatchers.IO) {
+      val stopped = ShizukuHelper.forceStopApp(applicationContext, app.packageName)
+      withContext(Dispatchers.Main) {
+        if (stopped) {
+          recentAppsState.value = recentAppsState.value
+            .filterNot { it.packageName == app.packageName }
+          triggerTickHaptic()
+          Toast.makeText(
+            this@SidebarService,
+            getString(R.string.overlay_force_stop_success, app.label),
+            Toast.LENGTH_SHORT,
+          ).show()
+        } else {
+          Toast.makeText(
+            this@SidebarService,
+            getString(R.string.overlay_force_stop_error, app.label),
+            Toast.LENGTH_SHORT,
+          ).show()
+        }
+      }
+    }
+  }
+
   private fun launchFullscreenFallback(app: AppInfo) {
     val fallbackResult = appsRepository.launchApp(app.packageName, LaunchMode.FULLSCREEN)
     if (!fallbackResult.launched) {
@@ -1059,6 +1129,7 @@ class SidebarService : Service() {
     private const val PANEL_SIDE_MARGIN_DP = 12f
     private const val PANEL_ELEVATION_DP = 4f
     private const val PANEL_HEIGHT_FRACTION = 0.80f
+    private const val MAX_RECENT_APPS = 5
 
     private const val HANDLE_LONG_PRESS_MS = 350L
     private const val HANDLE_AUTO_DIM_DELAY_MS = 3000L

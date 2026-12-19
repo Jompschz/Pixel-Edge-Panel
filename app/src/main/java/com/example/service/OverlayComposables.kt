@@ -176,11 +176,19 @@ fun EdgePanelOverlay(
   onDismissRequest: () -> Unit,
   onDismissFinished: () -> Unit,
   onAppLaunch: (AppInfo, LaunchMode) -> Unit,
+  onRecentSwitch: (AppInfo) -> Unit,
+  onRecentForceStop: (AppInfo) -> Unit,
   onOpenSettings: () -> Unit,
   onOpenAppPicker: () -> Unit,
   onTapHaptic: (View) -> Unit = { view ->
     view.performHapticFeedback(
       HapticFeedbackConstants.CONTEXT_CLICK,
+      HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING,
+    )
+  },
+  onForceStopHaptic: (View) -> Unit = { view ->
+    view.performHapticFeedback(
+      HapticFeedbackConstants.LONG_PRESS,
       HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING,
     )
   },
@@ -265,9 +273,10 @@ fun EdgePanelOverlay(
         .padding(vertical = 10.dp, horizontal = 8.dp),
       horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-          // Fixed Recent Apps section in a solid tonal capsule contrasting with the panel.
+          // Prominent Recent Apps switcher capsule (up to 5 running/recent apps, excluding pinned).
           if (recentApps.isNotEmpty()) {
             val recentCd = stringResource(R.string.overlay_recent_apps_cd)
+            val displayRecents = recentApps.take(5)
 
             Surface(
               modifier = Modifier
@@ -278,51 +287,84 @@ fun EdgePanelOverlay(
               shape = RoundedCornerShape(20.dp),
               color = MaterialTheme.colorScheme.surfaceContainerHighest,
             ) {
-              if (settings.panelLayout == PanelLayout.GRID) {
-                Row(
-                  modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 8.dp, horizontal = 6.dp),
-                  horizontalArrangement = Arrangement.spacedBy(2.dp),
-                  verticalAlignment = Alignment.CenterVertically,
-                ) {
-                  recentApps.take(3).forEach { app ->
-                    val effectiveMode = settings.effectiveLaunchModeFor(app.packageName)
-                    OverlayAppItem(
-                      app = app,
-                      showLabel = settings.showAppLabels,
-                      launchMode = effectiveMode,
-                      onTapHaptic = onTapHaptic,
-                      onClick = { onAppLaunch(app, effectiveMode) },
-                      onLongClick = { onAppLaunch(app, effectiveMode.alternate()) },
-                      horizontalPadding = 1.dp,
-                      modifier = Modifier
-                        .weight(1f)
-                        .testTag("recent_app_${app.packageName}"),
-                    )
+              Column(
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .padding(vertical = 8.dp, horizontal = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+              ) {
+                Text(
+                  text = stringResource(R.string.overlay_recents_header),
+                  style = MaterialTheme.typography.labelSmall,
+                  fontWeight = FontWeight.SemiBold,
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  maxLines = 1,
+                )
+
+                if (settings.panelLayout == PanelLayout.GRID) {
+                  Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                  ) {
+                    displayRecents.chunked(3).forEach { rowApps ->
+                      Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally),
+                        verticalAlignment = Alignment.CenterVertically,
+                      ) {
+                        rowApps.forEach { app ->
+                          OverlayAppItem(
+                            app = app,
+                            showLabel = settings.showAppLabels,
+                            launchMode = LaunchMode.FULLSCREEN,
+                            onTapHaptic = onTapHaptic,
+                            onLongPressHaptic = onForceStopHaptic,
+                            onClick = { onRecentSwitch(app) },
+                            onLongClick = { onRecentForceStop(app) },
+                            iconSize = 50.dp,
+                            horizontalPadding = 2.dp,
+                            modifier = Modifier
+                              .weight(1f, fill = false)
+                              .testTag("recent_app_${app.packageName}"),
+                          )
+                        }
+                      }
+                    }
                   }
-                }
-              } else {
-                Column(
-                  modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 8.dp, horizontal = 6.dp),
-                  horizontalAlignment = Alignment.CenterHorizontally,
-                  verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                  recentApps.take(3).forEach { app ->
-                    val effectiveMode = settings.effectiveLaunchModeFor(app.packageName)
-                    OverlayAppItem(
-                      app = app,
-                      showLabel = settings.showAppLabels,
-                      launchMode = effectiveMode,
-                      onTapHaptic = onTapHaptic,
-                      onClick = { onAppLaunch(app, effectiveMode) },
-                      onLongClick = { onAppLaunch(app, effectiveMode.alternate()) },
-                      modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("recent_app_${app.packageName}"),
-                    )
+                } else {
+                  val recentsListState = rememberLazyListState()
+                  val showRecentsTopFade by remember { derivedStateOf { recentsListState.canScrollBackward } }
+                  val showRecentsBottomFade by remember { derivedStateOf { recentsListState.canScrollForward } }
+                  LazyColumn(
+                    state = recentsListState,
+                    modifier = Modifier
+                      .fillMaxWidth()
+                      .heightIn(max = 264.dp)
+                      .fadingVerticalEdges(
+                        showTopFade = showRecentsTopFade,
+                        showBottomFade = showRecentsBottomFade,
+                        fadeLengthDp = 12f,
+                      ),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                  ) {
+                    items(displayRecents, key = { it.packageName }) { app ->
+                      OverlayAppItem(
+                        app = app,
+                        showLabel = settings.showAppLabels,
+                        launchMode = LaunchMode.FULLSCREEN,
+                        onTapHaptic = onTapHaptic,
+                        onLongPressHaptic = onForceStopHaptic,
+                        onClick = { onRecentSwitch(app) },
+                        onLongClick = { onRecentForceStop(app) },
+                        iconSize = 50.dp,
+                        modifier = Modifier
+                          .fillMaxWidth()
+                          .testTag("recent_app_${app.packageName}"),
+                      )
+                    }
                   }
                 }
               }
@@ -490,7 +532,9 @@ private fun OverlayAppItem(
   onClick: () -> Unit,
   onLongClick: () -> Unit,
   modifier: Modifier = Modifier.fillMaxWidth(),
+  iconSize: Dp = 56.dp,
   horizontalPadding: Dp = 4.dp,
+  onLongPressHaptic: ((View) -> Unit)? = null,
 ) {
   val haptic = LocalHapticFeedback.current
   val view = LocalView.current
@@ -519,7 +563,11 @@ private fun OverlayAppItem(
           onClick()
         },
         onLongClick = {
-          haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+          if (onLongPressHaptic != null) {
+            onLongPressHaptic(view)
+          } else {
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+          }
           onLongClick()
         },
       )
@@ -529,7 +577,7 @@ private fun OverlayAppItem(
   ) {
     Box(contentAlignment = Alignment.BottomEnd) {
       Surface(
-        modifier = Modifier.size(56.dp),
+        modifier = Modifier.size(iconSize),
         shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
         tonalElevation = 2.dp,

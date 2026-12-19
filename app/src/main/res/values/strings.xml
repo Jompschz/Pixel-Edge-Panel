@@ -133,5 +133,9 @@
     <string name="overlay_open_fullscreen">Abrir en pantalla completa</string>
     <string name="overlay_open_bubble">Abrir en burbuja</string>
     <string name="overlay_recent_apps_cd">Apps recientes</string>
+    <string name="overlay_recents_header">Recientes</string>
+    <string name="overlay_force_stop_success">Se cerró %1$s</string>
+    <string name="overlay_force_stop_error">No se pudo cerrar %1$s</string>
+    <string name="overlay_force_stop_requires_shizuku">Activa Shizuku para cerrar apps desde recientes</string>
     <string name="overlay_add_apps_cd">Añadir apps a la barra</string>
 </resources>

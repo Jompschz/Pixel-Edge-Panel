@@ -67,6 +67,49 @@ class ShizukuShellUserService : IShizukuShellService.Stub {
     }
   }
 
+  override fun dumpActivityRecents(): String {
+    return try {
+      val process = ProcessBuilder("dumpsys", "activity", "recents")
+        .redirectErrorStream(true)
+        .start()
+      val output = process.inputStream.bufferedReader().use { it.readText() }
+      process.waitFor()
+      output
+    } catch (_: Throwable) {
+      ""
+    }
+  }
+
+  override fun switchToApp(componentName: String): Boolean {
+    if (componentName.isBlank()) return false
+    return try {
+      val process = ProcessBuilder(
+        "am",
+        "start",
+        "--activity-reorder-to-front",
+        "-n",
+        componentName,
+      )
+        .redirectErrorStream(true)
+        .start()
+      process.waitFor() == 0
+    } catch (_: Throwable) {
+      false
+    }
+  }
+
+  override fun forceStopApp(packageName: String): Boolean {
+    if (packageName.isBlank()) return false
+    return try {
+      val process = ProcessBuilder("am", "force-stop", packageName)
+        .redirectErrorStream(true)
+        .start()
+      process.waitFor() == 0
+    } catch (_: Throwable) {
+      false
+    }
+  }
+
   private fun supportsCmdActivityBubbleFlag(): Boolean {
     return try {
       val helpProcess = ProcessBuilder("cmd", "activity", "start-activity", "--help")
